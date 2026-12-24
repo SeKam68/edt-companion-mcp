@@ -1,4 +1,4 @@
-#Thu Dec 24 09:19:37 EET 2026
+#Thu Dec 24 11:19:47 EET 2026
 artifact.repository.factory.order=artifacts.xml.xz,artifacts.xml,\!
-version=1
 metadata.repository.factory.order=content.xml.xz,content.xml,\!
+version=1
