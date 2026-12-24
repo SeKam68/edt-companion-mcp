@@ -43,9 +43,10 @@ API для запуска и отладки yaxunit-тестов.
 
 ## Требования
 
-- 1C:EDT 2025.2 или 2026.1 (проверялось на 2025.2.5 / EDT core 26.0.1 и на
-  2026.1.2 / EDT core 27.0.2).
-- Java 17 (идёт в составе EDT).
+- 1C:EDT 2025.2, 2026.1, 2026.2 или 2027.1 (проверялось на 2025.2.5 / EDT core
+  26.0.1, 2026.1.2 / EDT core 27.0.2, 2026.2.2 / EDT core 28.0.0 и 2027.1.0 /
+  EDT core 29.0.0).
+- Java 17 в составе EDT 2025.2 и 2026.1. EDT 2026.2 и 2027.1 идут с Java 25.
 - Открытый в EDT workspace с проектом конфигурации или расширения.
 
 ## Установка
@@ -75,7 +76,7 @@ https://sekam68.github.io/edt-companion-mcp/
    (например `C:/Program Files/1C/1CE/components/1c-edt-2025.2.5+2-x86_64/dropins/`).
    У установок, развёрнутых 1cedtstart в отдельный каталог, это
    `<каталог установки>/1cedt/dropins/` — например
-   `D:/1C/1cedtstart/installations/1C_EDT 2026.1/1cedt/dropins/`.
+   `D:/1C/1cedtstart/installations/1C_EDT 2027.1/1cedt/dropins/`.
 3. Перезапустите 1C:EDT (при первой установке помогает разовый запуск с `-clean`).
 
 ### Проверка
@@ -223,13 +224,22 @@ EDT такую конфигурацию импортирует нормальн�
 | yaxunit | `run_yaxunit`, `get_yaxunit_report` |
 | Отладка | `addBreakpoint`, `removeBreakpoint`, `listBreakpoints`, `getState`, `getVariables`, `evaluate`, `resume`, `suspend`, `stepOver`, `stepInto`, `stepReturn`, `terminate`, `get_profiling_results` |
 
-> **`get_form_screenshot`** требует native-buffered рендера форм: добавьте в
-> `1cedt.ini` после строки `-vmargs` две строки
-> `-DnativeFormLayoutRender=true` и `-DnativeFormBufferedLayoutRender=true`
-> и перезапустите EDT. Без них буфер изображения пуст (форма рисуется в
-> нативное окно). Остальные инструменты в этих аргументах не нуждаются.
-> Аргументы живут в `1cedt.ini` **конкретной установки** — после обновления
-> EDT на новую версию их нужно прописать заново.
+> **`get_form_screenshot`** зависит от версии EDT:
+> - **EDT 2025.2–2026.2**: требуется native-buffered рендер форм — добавьте в
+>   `1cedt.ini` после строки `-vmargs` две строки
+>   `-DnativeFormLayoutRender=true` и `-DnativeFormBufferedLayoutRender=true`
+>   и перезапустите EDT. Без них буфер изображения пуст (форма рисуется в
+>   нативное окно). Аргументы живут в `1cedt.ini` **конкретной установки** —
+>   при обновлении EDT их нужно прописать заново.
+> - **EDT 2027.1+**: нативный рендер включён по умолчанию (флаг
+>   `-DnativeFormBufferedLayoutRender` удалён). На Windows окно формы снимается
+>   через `PrintWindow` (`captureMode: "native-printwindow"`) — не зависит от
+>   перекрытия другими окнами, достаточно чтобы окно EDT не было свёрнуто. На
+>   Linux и как fallback используется захват с экрана (`native-screen`). При
+>   отключении нативного рендера (`-DnativeFormLayoutRender=false`) используется
+>   SWT-рендер (`swt-print` / `swt-screen`).
+>
+> Остальные инструменты в этих аргументах не нуждаются.
 
 > **`get_method_call_hierarchy`** строит граф сам, а не через модельные
 > `Method.callers` / `Method.callees` — те объявлены `transient` и
@@ -257,4 +267,3 @@ EDT такую конфигурацию импортирует нормальн�
 
 Результаты работы плагина — код и метаданные в ваших проектах — принадлежат
 вам, никаких прав на них правообладатель не заявляет.
-
