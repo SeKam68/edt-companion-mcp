@@ -2,7 +2,7 @@
 
 Часть [гайда для LLM-агента](../llm-guide.md). Конвенции параметров, коды отказов, типовые сценарии, известные особенности и обычные формы — там; здесь только инструменты этой группы.
 
-## Сборка и обновление ИБ (5)
+## Сборка и обновление ИБ (6)
 
 | Tool | Зачем | Ключевые параметры |
 |---|---|---|
@@ -11,8 +11,9 @@
 | `job` | Наблюдение за длинной операцией по `jobId`: `action=status` (снимок — состояние, фаза, сколько прошло, сколько без признаков жизни), `wait` (ждать завершения, но не дольше `waitSeconds`, потолок 120), `logs` (хвост лога, `limit`). Работа идёт в фоне и переживает обрыв вызова; завершённая задача хранится 15 мин, потом `jobStatus=unknown` — это «не знаю», а не «не было». Сама ничего не запускает и не отменяет. | `jobId`, опц. `action`, `waitSeconds`, `limit` |
 | `refresh_workspace` | Подхватить **внешние** изменения файлов на диске: `IProject.refreshLocal(INFINITE)` + инкрементальный билд с join build-job'ов, чтобы BM-модель EDT переимпортировала изменённые `.mdo`/`.bsl`. Зачем: после `git checkout`/`pull` через shell при открытом EDT воркспейс не замечает правок → read-инструменты отдают stale из кэша BM; этот tool ресинхронит модель с диском. Без правок — безопасный no-op (`changedResources: 0`). Без `projectName` — все открытые проекты. | опц. `projectName`, `build=true` |
 | `get_event_log` | Журнал регистрации файловой ИБ (текстовый формат `1Cv8.lgf`+`.lgp`), **без запуска базы**. Диагностика рантайма после `run_yaxunit`/запуска: свежие ошибки/события с фильтром по важности (`Error`/`Warning`/...), периоду (`from`/`to` ISO), пользователю, приложению, событию, подстроке комментария. Каталог резолвится из `projectName` (файловая ИБ → `/1Cv8Log`) или явным `logDir` (серверная ИБ — только через `logDir`). Пагинация `limit`/`offset`, `order=desc\|asc`. **Записи содержат ПДн** — включай PII-фильтр при работе с облачной моделью. | опц. `projectName`\|`logDir`, `infobaseId`, `severity[]`, `from`/`to`, `user[]`/`application[]`/`event[]`, `commentContains`, `limit`/`offset`/`order` |
+| `edt_dialog` | Список активных модальных диалогов EDT (`action=list`) и нажатие кнопки (`action=click` через `asyncExec` с ожиданием закрытия до 3 с). Кнопки классифицируются как `safe` / `dangerous` / `unknown`; опасные и неизвестные без `force=true` отклоняются. Если поверх EDT открыт диалог, остальные инструменты автоматически добавляют предупреждение в `warnings`. | `action=list\|click`, опц. `dialogIndex`, `buttonText`, `force` |
 
-## yaxunit + отладка (15)
+## yaxunit + отладка (16)
 
 Цикл: `addBreakpoint` → `run_yaxunit mode=debug` → (на BP) `getState` → `getVariables` → `evaluate` → `resume` → `Done` или следующий BP → `get_yaxunit_report`.
 
@@ -20,7 +21,8 @@
 |---|---|---|
 | `addBreakpoint` | BSL line BP. Опц. условный (`condition` — BSL-выражение) или N-й проход (`hitCount`). | `modulePath`, `lineNumber`, опц. `condition`, `hitCount` |
 | `removeBreakpoint` | Снять BP по `modulePath:line`. | `modulePath`, `lineNumber` |
-| `listBreakpoints` | Все BSL line BP в workspace. | опц. `modulePath` |
+| `listBreakpoints` | Все BSL line BP в workspace + блок `errorBreakpoint` (если настроена остановка по ошибке). | опц. `modulePath` |
+| `setErrorBreakpoint` | Включить/выключить и настроить остановку по ошибке (исключению) BSL (все ошибки или фильтр по тексту `exceptionText`). | опц. `enabled`, `catchAll`, `exceptionText` |
 | `run_yaxunit` | Запустить yaxunit поверх существующей RuntimeClient launch-config. **Preflight**: база определяется до запуска — из привязки конфигурации либо как приложение проекта по умолчанию (`«Запустить на: <Использовать приложение по умолчанию>»` поддержано, в ответе `usesDefaultApplication`). Если баз несколько и умолчание не задано — отказ с их перечнем; тогда задай базу параметром **`infobase`** (имя или GUID). Выбранная база прописывается в одноразовую копию конфигурации и синхронизируется `autoSync`, поэтому `infobase` в ответе — это реально та база, где шли тесты. Перед launch проверяется актуальность конфигурации БД: если не `UPDATED`, возвращается отказ с советом вызвать `sync_database` — иначе 1С показала бы модальный диалог «Обновить конфигурацию базы данных?» и вызов завис бы. Ответ: **Done** (тесты прошли, markdown-отчёт) / **Pending** (попал на BP — открывай debugger tools) / **started** (timeout — продолжай polling через `getState`). По умолчанию перед launch'ем подхватывает внешние правки файлов с диска (проект приложения + его расширения) и делает headless `IApplicationManager.update` (то же что `sync_database`), чтобы EDT не показывал модалку «Обновить конфигурацию базы данных?» после правок метаданных/модулей. В ответе появляется блок `autoSync` с результатом, внутри — `workspaceRefresh.changedResources`. При `autoSync=false` за актуальность модели отвечает вызывающий: правка мимо EDT без `refresh_workspace`/`sync_database` означает прогон тестов по прежнему коду. **Всегда возвращает `jobId`**: прогон живёт дольше вызова, и если ожидание не уложилось в `wait_seconds` (или клиент оборвал соединение), отчёт дожидается фоновым потоком — итог читается через `job` (`action=wait`/`status`), повторный запуск не нужен. Остановка на точке останова тоже отражается в задании (`phase=suspended: <кадр>`). | `applicationId`, опц. `mode=run|debug`, `tests=["fqn1",...]`, `wait_seconds`, `autoSync=true` (default), `autoSyncTimeout=60` |
 | `get_yaxunit_report` | Прочитать `junit.xml` от прошлого запуска (без повторного `run_yaxunit`). Используется в связке Pending → resume → get_yaxunit_report. | — |
 | `getState` | Снимок debug-сессий: targets/threads/frames. Для каждого приостановленного — расположение (модуль, метод, line). | — |

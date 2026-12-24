@@ -4,7 +4,7 @@
 
 ## Что это
 
-OSGi-плагин для 1C:EDT 2025.2 / 2026.1 / 2026.2 / 2027.1, который поднимает локальный MCP-сервер `http://127.0.0.1:6868/mcp` и отдаёт **46 инструментов** для работы с открытой в EDT конфигурацией 1С: чтение метаданных и BSL-кода, навигация, поиск, валидация и быстрые исправления, редактирование метаданных и BSL-модулей, запуск и отладка yaxunit-тестов, профилирование, проверка запросов (с резолвом метаданных), поиск в платформенной документации.
+OSGi-плагин для 1C:EDT 2026.2+ (2026.2 и 2027.1, Java 25), который поднимает локальный MCP-сервер `http://127.0.0.1:6868/mcp` и отдаёт **50 инструментов** для работы с открытой в EDT конфигурацией 1С: чтение метаданных и BSL-кода, навигация, поиск, валидация форм и модулей, быстрые исправления, редактирование метаданных и BSL-модулей, обслуживание расширений, скриншоты форм и макетов, запуск и отладка yaxunit-тестов, профилирование, проверка запросов (включая модульный режим с резолвом метаданных), работа с модальными диалогами EDT, поиск в платформенной документации.
 
 Инструменты работают **только над тем workspace, который сейчас открыт в EDT** — отдельного процесса 1С/EDT плагин не поднимает. Если EDT закрыт — `/health` недоступен.
 
@@ -24,7 +24,7 @@ OSGi-плагин для 1C:EDT 2025.2 / 2026.1 / 2026.2 / 2027.1, которы�
 }
 ```
 
-Протокол — JSON-RPC 2.0. Поддержаны методы `initialize`, `tools/list`, `tools/call`. Проверка живости: `GET http://127.0.0.1:6868/health` → `{"status":"ok","tools":46,"workspace":"<путь>","workspaceName":"<каталог>","projects":["…"]}`. Поля `workspace` / `projects` отвечают на вопрос «тот ли это EDT»: при двух запущенных экземплярах ответы на разных портах иначе неотличимы, и вызовы уходят в чужой workspace с `project_not_found`.
+Протокол — JSON-RPC 2.0. Поддержаны методы `initialize`, `tools/list`, `tools/call`. Проверка живости: `GET http://127.0.0.1:6868/health` → `{"status":"ok","tools":50,"workspace":"<путь>","workspaceName":"<каталог>","projects":["…"]}`. Поля `workspace` / `projects` отвечают на вопрос «тот ли это EDT»: при двух запущенных экземплярах ответы на разных портах иначе неотличимы, и вызовы уходят в чужой workspace с `project_not_found`.
 
 ### Два экземпляра EDT с разными проектами
 
@@ -116,16 +116,16 @@ OSGi-плагин для 1C:EDT 2025.2 / 2026.1 / 2026.2 / 2027.1, которы�
 
 ## Каталог инструментов
 
-46 инструментов разложены по четырём файлам — читай тот, что нужен задаче, а не
+50 инструментов разложены по четырём файлам — читай тот, что нужен задаче, а не
 весь каталог: половину его объёма занимает `edit_metadata`, который при чтении
 кода не нужен. Имена и схемы параметров ты и так получаешь из `tools/list`; в
 файлах — когда что применять, что приходит в ответе и чего ждать не стоит.
 
 | Файл | Группы | Инструменты |
 |---|---|---|
-| [tools-code.md](llm-guide/tools-code.md) | Workspace и среда (3), Метаданные — чтение (6), Навигация по BSL-коду (5), Запись BSL (1), Анализ кода (5), Валидация запросов (1) | `list_workspace_projects`, `list_applications`, `show_edt_version`, `list_metadata_objects`, `list_modules`, `get_object_details`, `get_config_properties`, `get_form_layout`, `get_form_screenshot`, `read_module_source`, `get_module_structure`, `read_method_source`, `search_in_code`, `resolve_symbol`, `write_module_source`, `find_object_references`, `get_method_call_hierarchy`, `get_validation_errors`, `get_check_description`, `apply_quick_fix`, `validate_query` |
-| [tools-metadata-edit.md](llm-guide/tools-metadata-edit.md) | Редактирование метаданных (1) | `edit_metadata` — диспетчер операций: объекты, каскадное переименование, свойства, реквизиты и ТЧ, регистры, enum, предопределённые, подсистемы, планы обмена, команды, формы, справка объекта, права, подписки, определяемые типы, заимствование в расширение, макеты, СКД, картинки |
-| [tools-run.md](llm-guide/tools-run.md) | Сборка и обновление ИБ (5), yaxunit + отладка (15) | `rebuild_project`, `sync_database`, `job`, `refresh_workspace`, `get_event_log`, `run_yaxunit`, `get_yaxunit_report`, `addBreakpoint`, `removeBreakpoint`, `listBreakpoints`, `getState`, `getVariables`, `evaluate`, `resume`, `stepOver`, `stepInto`, `stepReturn`, `suspend`, `terminate`, `get_profiling_results` |
+| [tools-code.md](llm-guide/tools-code.md) | Workspace и среда (3), Метаданные — чтение и проверка форм (8), Навигация по BSL-коду (5), Запись BSL (1), Анализ кода (5), Валидация запросов (1) | `list_workspace_projects`, `list_applications`, `show_edt_version`, `list_metadata_objects`, `list_modules`, `get_object_details`, `get_config_properties`, `get_form_layout`, `validate_form_model`, `get_form_screenshot`, `get_template_screenshot`, `read_module_source`, `get_module_structure`, `read_method_source`, `search_in_code`, `resolve_symbol`, `write_module_source`, `find_object_references`, `get_method_call_hierarchy`, `get_validation_errors`, `get_check_description`, `apply_quick_fix`, `validate_query` |
+| [tools-metadata-edit.md](llm-guide/tools-metadata-edit.md) | Редактирование метаданных (1) | `edit_metadata` — диспетчер операций: объекты, каскадное переименование, свойства, реквизиты и ТЧ, регистры, enum, предопределённые, подсистемы, планы обмена, команды, формы, справка объекта, права, подписки, определяемые типы, заимствование и обслуживание расширений, макеты, СКД, картинки |
+| [tools-run.md](llm-guide/tools-run.md) | Сборка и обновление ИБ (6), yaxunit + отладка (16) | `rebuild_project`, `sync_database`, `job`, `refresh_workspace`, `get_event_log`, `edt_dialog`, `run_yaxunit`, `get_yaxunit_report`, `addBreakpoint`, `removeBreakpoint`, `listBreakpoints`, `setErrorBreakpoint`, `getState`, `getVariables`, `evaluate`, `resume`, `stepOver`, `stepInto`, `stepReturn`, `suspend`, `terminate`, `get_profiling_results` |
 | [tools-reference.md](llm-guide/tools-reference.md) | Документация (2), XDTO (2) | `get_object_help`, `get_platform_docs`, `read_xdto_package`, `edit_xdto_package` |
 
 Сквозное — конвенции параметров, коды отказов и формат результата, обычные
@@ -246,7 +246,31 @@ OSGi-плагин для 1C:EDT 2025.2 / 2026.1 / 2026.2 / 2027.1, которы�
 validate_query queryText="ВЫБРАТЬ ... ИЗ Справочник.X" isDcs=false
 ```
 
+Для проверки всех запросов прямо в модуле (или в одном методе):
+
+```
+validate_query modulePath="/Демо/src/CommonModules/РаботаСДанными/Module.bsl" methodName="ПолучитьДанные"
+```
+
 Для запросов в схеме СКД — `isDcs=true`. RU и EN ключевые слова поддержаны.
+
+### 10) Безопасная правка BSL и проверка формы
+
+```
+1. read_method_source (modulePath, methodNames=["Метод1", "Метод2"]) → получаем тексты + contentHash
+2. write_module_source (modulePath, expectedHash="...", edits=[...], rejectOnNewMarkers="errors")
+3. validate_form_model (fqn="Document.РеализацияТоваров.Form.ФормаДокумента")
+4. get_form_screenshot (fqn="Document.РеализацияТоваров", formName="ФормаДокумента", showElement="Товары")
+```
+
+### 11) Модальные диалоги и остановка по ошибке
+
+```
+- Если ответ инструмента содержит warning о модальном диалоге EDT:
+  edt_dialog (action="list") → edt_dialog (action="click", dialogIndex=0, buttonText="OK")
+- Для отлова исключений при отладке:
+  setErrorBreakpoint (enabled=true, catchAll=true)
+```
 
 ## Обычные (неуправляемые) формы
 
@@ -323,7 +347,7 @@ validate_query queryText="ВЫБРАТЬ ... ИЗ Справочник.X" isDcs=
 - **Правки файлов мимо EDT не видны модели — и раньше молча не доезжали до базы.** Решение «обновлять / уже `UPDATED`» EDT принимает по BM-модели, а она не знает о правке, сделанной файловым инструментом агента или `git checkout`/`pull`, пока по проекту не выполнен `refreshLocal`. Симптом был обманчивый: `sync_database` отвечал `Done`/`UPDATED` за секунду, а тесты шли по прежней версии кода. Теперь `sync_database` (и `autoSync` внутри `run_yaxunit`) сам делает refresh перед вычислением состояния — по проекту конфигурации **и связанным проектам расширений**, потому что приложения привязаны к конфигурации, а правка обычно в расширении. Смотри `workspaceRefresh.changedResources` в ответе: `0` — модель и так совпадала с диском, больше нуля — правки подхвачены именно этим вызовом. Отключать (`refreshWorkspace=false`) стоит лишь когда все правки шли через `write_module_source`/`edit_metadata`. Обрати внимание: `refreshState` — про состояние **ИБ**, не про диск; одного его недостаточно.
 - **Длинное обновление ИБ — это `Pending`, а не ошибка.** Реструктуризация идёт минутами, дольше жизни MCP-вызова. `sync_database` ждёт `wait_seconds` (дефолт 45) и отдаёт `status:"Pending"` + `jobId`; обновление продолжается. Дальше — `sync_database {jobId}` (отвечает только по реестру задач, ничего не блокирует) до `job.status = done|failed`, либо `checkOnly=true` (ещё и состояние ИБ + `updateInProgress`). Во время идущего обновления `checkOnly` не вызывает `check()` — иначе он вставал в очередь за update и вызов отваливался по таймауту. Запускать второй update поверх идущего не нужно и невозможно — вернётся ссылка на текущий job.
 - **Маркеры EDT появляются не сразу после сборки.** Они переприкрепляются к объектам асинхронно (derived-data), уже после возврата из `rebuild_project`. Поэтому `get_validation_errors` перед чтением ждёт готовности (`waitSeconds`, дефолт 20) и возвращает **`markersReady`**. Если `markersReady:false` — пустой или короткий список ничего не доказывает, повтори запрос. Прежде это выглядело как «фильтр `minSeverity` теряет маркеры»; на деле фильтр ни при чём — оба источника (model + builder) читаются одним путём, просто модель ещё не была заполнена.
-- **`get_validation_errors` переполняет вывод при дефолтном `limit`.** Маркер в ответе весит ~330 символов, дефолт `limit=200` даёт 60–70 тыс. символов — MCP-клиент (Claude Code) такой результат в контекст не пускает и сбрасывает в файл. Задавай `limit` ≤ 60 и смотри `total`/`truncated`; у тяжёлых объектов это нужно и при `scope=object`. Две ловушки усиливают переполнение молча: `objectName` без `scope="object"` игнорируется (читается весь проект), а неизвестное `minSeverity` (`error`, `warning`) снимает фильтр вместо ошибки — на большой конфигурации это 12 742 маркера вместо 2 858 при `MAJOR`.
+- **`get_validation_errors` переполняет вывод при дефолтном `limit`.** Маркер в ответе весит ~330 символов, дефолт `limit=200` даёт 60–70 тыс. символов — MCP-клиент (Claude Code) такой результат в контекст не пускает и сбрасывает в файл. Используй `groupBy="check"|"object"|"module"|"severity"` + `top` либо задавай `limit` ≤ 60 и смотри `total`/`truncated`; фильтры `checkId` и `modulePath` также снижают объём. `objectName` действует **только** при `scope="object"` (без него игнорируется). Неизвестное значение `minSeverity` теперь возвращает явный отказ `invalid_argument`.
 - **`removeObject` принимает и вложенный FQN** (`Document.X.Template.Y`, `Catalog.X.Form.Y`, `Document.X.TabularSection.Y.Attribute.Z` — все виды из списка в описании `fqn`): объект снимается с containment-фичи владельца, экспортируется **владелец** (в ответе `nested`/`ownerFqn`/`ownerPersisted`), у `Template`/`Form`/`Command` удаляется ещё и папка на диске, у макета и формы детачится внешний blob (`blobFqn`). Раньше резолвился только top-объект, и удаление макета по FQN, который сам же вернул `addTemplate`, отвечало «объект не найден».
 - **`removeObject` синхронно удаляет папку объекта на диске** (с 2026-05-21). Раньше требовался ручной `rm -rf src/cf/src/<Type>/<Name>/` после `removeObject` — теперь не нужен. Папка удаляется только если её имя совпадает с коротким именем объекта (защита от сноса flat-контейнеров). `persisted:true` в ответе подтверждает что и `.mdo` через `forceExport`, и папка ушли. Для verify — `folderDeleted:true` + `folderPath` в ответе.
 - **`find_object_references` сканирует все проекты workspace** (cf + cfe). Покрывает: BM cross-refs от target и его children (StandardAttribute/Attribute/TabularSection — `Right.objectAttribute` ссылки находятся через child URIs), composite-types (`<types>CatalogRef.X</types>` — UUID-scan `TypeItem.compositeId`), `Subsystem.content`, и **обращения из BSL** отдельным текстовым сканом (BM cross-ref индекс их не отдаёт: обращения к менеджерам не доходят до индекса в headless-пути). Каждая ссылка несёт `projectName`+`filePath`. Что **пока не покрыто**: `CommandInterface.visibilityFragments.command`, голое имя объекта в строковом литерале BSL (`РольДоступна("X")`, `ПолучитьФункциональнуюОпцию("X")`) и имена, собранные из частей в рантайме — для них остаётся `search_in_code`.
@@ -340,7 +364,7 @@ validate_query queryText="ВЫБРАТЬ ... ИЗ Справочник.X" isDcs=
 
 ```
 curl http://127.0.0.1:6868/health
-→ {"status":"ok","tools":46,"workspace":"D:\\1C\\workspaces\\Демо",
+→ {"status":"ok","tools":50,"workspace":"D:\\1C\\workspaces\\Демо",
    "workspaceName":"Демо","projects":["Демо","Демо.Расширение"]}
 ```
 

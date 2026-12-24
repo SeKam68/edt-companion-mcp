@@ -1,7 +1,7 @@
 # edt-companion-mcp
 
 HTTP MCP-сервер внутри 1C:EDT. OSGi-плагин поднимает локальный сервер на
-`http://127.0.0.1:6868/mcp` (JSON-RPC 2.0 + MCP) и отдаёт **46 инструментов**,
+`http://127.0.0.1:6868/mcp` (JSON-RPC 2.0 + MCP) и отдаёт **50 инструментов**,
 через которые AI-агент (Claude Code, Cursor, Cline, любой MCP-клиент) видит то
 же, что видит сам EDT: типизированную метамодель, BSL-код с несохранёнными
 правками открытых редакторов, структуру форм, СКД, XDTO, а также Eclipse Debug
@@ -30,23 +30,28 @@ API для запуска и отладки yaxunit-тестов.
   Принимает и конфигурации, и проекты-расширения. Пакет `operations[]` —
   одна транзакция на весь список, включая файловую часть: отказ на любой
   операции не оставляет следов ни в модели, ни на диске.
-- **Заимствование в расширение**: `adoptObject` / `adoptChild` / `adoptModule`
-  через штатный `IModelObjectAdopter`.
-- **Валидация и сборка**: маркеры EDT-валидации, `rebuild_project`, проверка
-  запросов, headless-обновление ИБ (`sync_database`) без модального диалога.
+- **Обслуживание расширений**: `adoptObject` / `adoptChild` / `adoptModule`
+  через штатный `IModelObjectAdopter`, диагностика `adoptStatus`, обновление
+  `adoptUpdate`, перепривязка/отключение `setExtensionObjectMapping`.
+- **Валидация, визуальный цикл и сборка**: `validate_form_model`, маркеры
+  EDT-валидации (индексные фильтры и `groupBy`), `get_form_screenshot`
+  (`showElement`, `refresh`), `get_template_screenshot`, `rebuild_project`,
+  проверка запросов (прямой и модульный режимы), headless-обновление ИБ
+  (`sync_database`), контроль модальных диалогов (`edt_dialog`).
 - **yaxunit + отладка**: запуск тестов, чтение отчёта, точки останова с
-  условием/hit-count, `getState` / `getVariables` / `evaluate`, пошаговое
-  выполнение — через стандартный Eclipse Debug API.
+  условием/hit-count, остановка по ошибке (`setErrorBreakpoint`),
+  `getState` / `getVariables` / `evaluate`, пошаговое выполнение — через
+  стандартный Eclipse Debug API.
 
 Полный каталог инструментов, конвенции параметров и типовые сценарии — в
 [docs/llm-guide.md](docs/llm-guide.md).
 
 ## Требования
 
-- 1C:EDT 2025.2, 2026.1, 2026.2 или 2027.1 (проверялось на 2025.2.5 / EDT core
-  26.0.1, 2026.1.2 / EDT core 27.0.2, 2026.2.2 / EDT core 28.0.0 и 2027.1.0 /
-  EDT core 29.0.0).
-- Java 17 в составе EDT 2025.2 и 2026.1. EDT 2026.2 и 2027.1 идут с Java 25.
+- 1C:EDT **2026.2+** (2026.2 и 2027.1; проверялось на 2026.2.2 / EDT core 28.0.0
+  и 2027.1.0 / EDT core 29.0.0). Поддержка более ранних версий (2025.2 / 2026.1)
+  прекращена.
+- **Java 25** (входит в состав EDT 2026.2 и 2027.1).
 - Открытый в EDT workspace с проектом конфигурации или расширения.
 
 ## Установка
@@ -73,7 +78,7 @@ https://sekam68.github.io/edt-companion-mcp/
    <установка 1C:EDT>/components/1c-edt-<версия>-x86_64/dropins/
    ```
 
-   (например `C:/Program Files/1C/1CE/components/1c-edt-2025.2.5+2-x86_64/dropins/`).
+   (например `C:/Program Files/1C/1CE/components/1c-edt-2026.2.2-x86_64/dropins/`).
    У установок, развёрнутых 1cedtstart в отдельный каталог, это
    `<каталог установки>/1cedt/dropins/` — например
    `D:/1C/1cedtstart/installations/1C_EDT 2027.1/1cedt/dropins/`.
@@ -83,7 +88,7 @@ https://sekam68.github.io/edt-companion-mcp/
 
 ```
 curl http://127.0.0.1:6868/health
-→ {"status":"ok","tools":46,"workspace":"D:\\1C\\workspaces\\Демо",
+→ {"status":"ok","tools":50,"workspace":"D:\\1C\\workspaces\\Демо",
    "workspaceName":"Демо","projects":["Демо","Демо.Расширение"]}
 ```
 
@@ -207,14 +212,14 @@ EDT такую конфигурацию импортирует нормальн�
 Формат правила: `{ "enabled", "scope": "VALUE", "countable", "representation", "regex" }`
 (`countable:false` — плоская маска, `countable:true` — псевдоним).
 
-## Каталог инструментов (46)
+## Каталог инструментов (50)
 
 | Группа | Инструменты |
 |---|---|
-| Workspace и среда | `list_workspace_projects`, `list_applications`, `show_edt_version` |
+| Workspace и среда | `list_workspace_projects`, `list_applications`, `show_edt_version`, `edt_dialog` |
 | Чтение BSL | `read_module_source`, `read_method_source`, `get_module_structure`, `search_in_code`, `resolve_symbol` |
 | Запись BSL | `write_module_source` |
-| Метаданные (чтение) | `list_metadata_objects`, `list_modules`, `get_object_details`, `get_form_layout`, `get_form_screenshot`, `get_config_properties` |
+| Метаданные (чтение и формы) | `list_metadata_objects`, `list_modules`, `get_object_details`, `get_form_layout`, `validate_form_model`, `get_form_screenshot`, `get_template_screenshot`, `get_config_properties` |
 | Анализ | `find_object_references`, `get_method_call_hierarchy`, `get_validation_errors`, `get_check_description`, `apply_quick_fix` |
 | Редактирование метаданных | `edit_metadata` (единый диспетчер операций) |
 | XDTO | `read_xdto_package`, `edit_xdto_package` |
@@ -222,10 +227,10 @@ EDT такую конфигурацию импортирует нормальн�
 | Запросы | `validate_query` |
 | Документация платформы | `get_object_help`, `get_platform_docs` |
 | yaxunit | `run_yaxunit`, `get_yaxunit_report` |
-| Отладка | `addBreakpoint`, `removeBreakpoint`, `listBreakpoints`, `getState`, `getVariables`, `evaluate`, `resume`, `suspend`, `stepOver`, `stepInto`, `stepReturn`, `terminate`, `get_profiling_results` |
+| Отладка | `addBreakpoint`, `removeBreakpoint`, `listBreakpoints`, `setErrorBreakpoint`, `getState`, `getVariables`, `evaluate`, `resume`, `suspend`, `stepOver`, `stepInto`, `stepReturn`, `terminate`, `get_profiling_results` |
 
 > **`get_form_screenshot`** зависит от версии EDT:
-> - **EDT 2025.2–2026.2**: требуется native-buffered рендер форм — добавьте в
+> - **EDT 2026.2**: требуется native-buffered рендер форм — добавьте в
 >   `1cedt.ini` после строки `-vmargs` две строки
 >   `-DnativeFormLayoutRender=true` и `-DnativeFormBufferedLayoutRender=true`
 >   и перезапустите EDT. Без них буфер изображения пуст (форма рисуется в
