@@ -6,9 +6,9 @@
 
 | Tool | Зачем | Ключевые параметры |
 |---|---|---|
-| `list_workspace_projects` | Какие проекты открыты в EDT, какой тип (Configuration/Extension/External), какая совместимость. Старт любого диалога. | — |
+| `list_workspace_projects` | Какие проекты открыты в EDT, какой тип (Configuration/Extension/External), какая совместимость. Для `ExternalObjectProject` отдаёт `baseProject` и `externalObjects[]`. Старт любого диалога. | — |
 | `list_applications` | 1С Run Configurations типа RuntimeClient (`applicationId` для запуска) **плюс** секция `infobases` — сами информационные базы проектов (базу заводят в проекте, конфигурация лишь способ её запустить; на базу может не быть ни одной конфигурации, и тогда иначе её не видно). По каждой конфигурации: `infobaseBound` (годна ли для запуска), `applicationName`, `lifecycleState`, `infobase` (строка соединения — **куда физически уйдёт запуск**) и `problem` с причиной непригодности. | — |
-| `show_edt_version` | Версии EDT/Eclipse/Java, открытые проекты с `kind`, `compatibilityMode`, `baseProject` для расширений. | — |
+| `show_edt_version` | Версии EDT/Eclipse/Java, открытые проекты с `kind`, `compatibilityMode`, `baseProject` для расширений и внешних обработок/отчётов (`isExternal:true`). | — |
 
 ## Метаданные — чтение и проверка форм (8)
 

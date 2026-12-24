@@ -186,7 +186,7 @@ OSGi-плагин для 1C:EDT 2026.2+ (2026.2 и 2027.1, Java 25), котор�
 
 ```
 1. edit_metadata operation="addObjectAttribute"
-     fqn="Catalog.Контрагенты", name="ИНН", type="String(12)"
+     fqn="Catalog.Контрагенты", attributeName="ИНН", type="String(12)"
 2. edit_metadata operation="addFormItem"
      fqn="Catalog.Контрагенты", formName="ФормаЭлемента",
      itemType="Field", itemSubType="InputField",
@@ -271,6 +271,134 @@ validate_query modulePath="/Демо/src/CommonModules/РаботаСДанны�
 - Для отлова исключений при отладке:
   setErrorBreakpoint (enabled=true, catchAll=true)
 ```
+
+### 12) Готовые пакеты `operations[]` (рецепты-паттерны)
+
+Перед боевым вызовом прогоняйте пакет с `dryRun: true` — он покажет `effects[]` по каждой операции без записи на диск.
+
+#### Документ с реквизитами, ТЧ и авто-формой
+
+```json
+{
+  "projectName": "Демо",
+  "dryRun": true,
+  "operations": [
+    {"operation": "createObject", "objectType": "Document", "name": "ЗаказПокупателя", "synonym": "Заказ покупателя"},
+    {"operation": "addObjectAttribute", "fqn": "Document.ЗаказПокупателя", "attributeName": "ДатаОтгрузки", "type": "Date(Date)"},
+    {"operation": "addObjectAttribute", "fqn": "Document.ЗаказПокупателя", "attributeName": "Контрагент", "type": "CatalogRef.Контрагенты"},
+    {"operation": "addTabularSection", "fqn": "Document.ЗаказПокупателя", "tabularSectionName": "Товары", "synonym": "Товары"},
+    {"operation": "addTabularSectionAttribute", "fqn": "Document.ЗаказПокупателя", "tabularSectionName": "Товары", "attributeName": "Номенклатура", "type": "CatalogRef.Номенклатура"},
+    {"operation": "addTabularSectionAttribute", "fqn": "Document.ЗаказПокупателя", "tabularSectionName": "Товары", "attributeName": "Сумма", "type": "Number(15,2,nonneg)"},
+    {"operation": "addForm", "fqn": "Document.ЗаказПокупателя", "formName": "ФормаДокумента", "formPurpose": "Object", "autoFillFromParent": true}
+  ]
+}
+```
+
+#### Форма списка с динамическим списком и колонками
+
+```json
+{
+  "projectName": "Демо",
+  "dryRun": true,
+  "operations": [
+    {"operation": "addForm", "fqn": "Document.ЗаказПокупателя", "formName": "ФормаСписка", "formPurpose": "List"},
+    {"operation": "addDynamicListTable", "fqn": "Document.ЗаказПокупателя", "formName": "ФормаСписка", "attributeName": "Список", "mainTable": "Document.ЗаказПокупателя"},
+    {"operation": "addFormItem", "fqn": "Document.ЗаказПокупателя", "formName": "ФормаСписка", "itemType": "Field", "itemSubType": "InputField", "itemName": "СписокНомер", "parentItem": "Список", "dataPath": "Список.Number"},
+    {"operation": "addFormItem", "fqn": "Document.ЗаказПокупателя", "formName": "ФормаСписка", "itemType": "Field", "itemSubType": "InputField", "itemName": "СписокДата", "parentItem": "Список", "dataPath": "Список.Date"},
+    {"operation": "addFormItem", "fqn": "Document.ЗаказПокупателя", "formName": "ФормаСписка", "itemType": "Field", "itemSubType": "InputField", "itemName": "СписокКонтрагент", "parentItem": "Список", "dataPath": "Список.Контрагент"}
+  ]
+}
+```
+
+После записи проверьте форму через `validate_form_model` и (при активном workbench) `get_form_screenshot`.
+
+#### Типовой отчёт на СКД
+
+```json
+{
+  "projectName": "Демо",
+  "dryRun": true,
+  "operations": [
+    {"operation": "createObject", "objectType": "Report", "name": "ОтчётПродажи", "synonym": "Отчёт по продажам"},
+    {"operation": "createReportSchema", "parentFqn": "Report.ОтчётПродажи", "name": "ОсновнаяСхема"},
+    {"operation": "addDataSet", "templateFqn": "Report.ОтчётПродажи.Template.ОсновнаяСхема", "dataSetKind": "Query", "name": "Продажи", "queryText": "ВЫБРАТЬ Заказ.Контрагент КАК Контрагент, Заказ.Сумма КАК Сумма ИЗ Документ.ЗаказПокупателя КАК Заказ"},
+    {"operation": "addDataSetField", "templateFqn": "Report.ОтчётПродажи.Template.ОсновнаяСхема", "dataSetName": "Продажи", "dataPath": "Контрагент", "field": "Контрагент"},
+    {"operation": "addDataSetField", "templateFqn": "Report.ОтчётПродажи.Template.ОсновнаяСхема", "dataSetName": "Продажи", "dataPath": "Сумма", "field": "Сумма"},
+    {
+      "operation": "setVariantSettings",
+      "templateFqn": "Report.ОтчётПродажи.Template.ОсновнаяСхема",
+      "variantName": "Основной",
+      "selection": ["Контрагент", "Сумма"],
+      "filter": [{"dataPath": "Контрагент", "comparisonType": "Filled", "use": false}],
+      "order": [{"dataPath": "Сумма", "direction": "Desc"}],
+      "structureItems": [{"kind": "Group", "fields": ["Контрагент"]}]
+    }
+  ]
+}
+```
+
+После изменений проверьте схему вызовом `edit_metadata` с `operation="repairReportSchema"`.
+
+#### Печатная форма с визуальной сверкой
+
+```json
+{
+  "projectName": "Демо",
+  "dryRun": true,
+  "operations": [
+    {"operation": "addTemplate", "parentFqn": "Document.ЗаказПокупателя", "name": "ПФ_Заказ", "templateType": "SpreadsheetDocument"},
+    {
+      "operation": "drawTemplate",
+      "templateFqn": "Document.ЗаказПокупателя.Template.ПФ_Заказ",
+      "printSettings": {"pageOrientation": "Portrait", "paperSize": "A4", "topMargin": 10, "leftMargin": 10, "bottomMargin": 10, "rightMargin": 10},
+      "regions": [
+        {
+          "name": "Шапка",
+          "firstRow": 0,
+          "lastRow": 1,
+          "columnWidths": [{"column": 0, "width": 6}, {"column": 1, "width": 40}, {"column": 2, "width": 16}],
+          "rowHeights": [{"row": 0, "height": 22}],
+          "cells": [
+            {"row": 0, "col": 0, "text": "Заказ № [Номер] от [Дата]", "fillType": "Template", "bold": true, "fontSize": 12}
+          ],
+          "merges": [[0, 0, 0, 2]]
+        },
+        {
+          "name": "Строка",
+          "firstRow": 2,
+          "lastRow": 2,
+          "cells": [
+            {"row": 2, "col": 0, "parameter": "НомерСтроки", "fillType": "Parameter", "horizontalAlignment": "Right"},
+            {"row": 2, "col": 1, "parameter": "Номенклатура", "fillType": "Parameter"},
+            {"row": 2, "col": 2, "parameter": "Сумма", "fillType": "Parameter", "format": "ЧДЦ=2", "horizontalAlignment": "Right"}
+          ],
+          "borders": [{"rect": [2, 0, 2, 2], "sides": "all", "style": "Solid"}]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Для бланков с разной сеткой шапки и таблицы передавайте `columnsSet` внутри `region`; для логотипа/штрихкода — `drawings[]` (0-based) или `addTemplateDrawing` (1-based). После записи снимите `get_template_screenshot`, а перед точечными правками существующего макета прочитайте его через `getTemplateInfo`.
+
+#### Перехватчик метода в расширении и аудит
+
+```json
+{
+  "projectName": "Демо",
+  "extensionName": "Демо.Расширение",
+  "operation": "addExtensionMethodInterceptor",
+  "targetFqn": "Document.ЗаказПокупателя",
+  "moduleKind": "ObjectModule",
+  "methodName": "ПередЗаписью",
+  "interceptorType": "Before",
+  "autoAdopt": true,
+  "dryRun": true
+}
+```
+
+После серии правок запросите сводку изменений: `edit_metadata` с `projectName="Демо.Расширение"` и `operation="extensionDiff"`.
 
 ## Обычные (неуправляемые) формы
 
